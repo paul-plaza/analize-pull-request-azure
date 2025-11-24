@@ -1,0 +1,175 @@
+<div class="page">
+  <mat-card class="form-card">
+    <div class="form-header">
+      <div>
+        <p class="eyebrow">Azure DevOps · PR</p>
+        <h1>Consulta de Pull Requests</h1>
+        <p class="subtitle">
+          Organización, proyecto y PAT se leen de environment.ts. Aquí ingresa solo el ID del PR.
+        </p>
+      </div>
+      <button mat-raised-button color="primary" (click)="submit()" [disabled]="isLoading()">
+        {{ isLoading() ? 'Cargando...' : 'Consultar PR' }}
+      </button>
+    </div>
+
+    <div class="form-grid">
+      <mat-form-field appearance="outline">
+        <mat-label>ID del PR</mat-label>
+        <input
+          matInput
+          type="number"
+          [ngModel]="prId()"
+          (ngModelChange)="prId.set($event)"
+          autocomplete="off"
+          min="1"
+          placeholder="10883"
+        />
+      </mat-form-field>
+
+    </div>
+
+    <p class="hint">
+      Usa <code>src/environments/environment.ts</code> para colocar tu organización, proyecto y PAT
+      (Code Read).
+    </p>
+  </mat-card>
+
+  <mat-card class="form-card">
+    <div class="form-header">
+      <div>
+        <p class="eyebrow">Datos complementarios</p>
+        <h2>RFC y entregables</h2>
+        <p class="subtitle">Estos datos se procesarán en un API adicional.</p>
+      </div>
+    </div>
+
+    <div class="form-grid single">
+      <mat-form-field appearance="outline">
+        <mat-label>RFC</mat-label>
+        <input
+          matInput
+          type="text"
+          [ngModel]="rfc()"
+          (ngModelChange)="rfc.set($event)"
+          autocomplete="off"
+          placeholder="RFC-2025-000001"
+        />
+      </mat-form-field>
+    </div>
+
+    <div class="checklist">
+      <p class="eyebrow">Checklist y carga de archivos</p>
+      @for (item of checklist; track item) {
+      <div class="check-row">
+        <mat-checkbox class="check-item">{{ item }}</mat-checkbox>
+        <button mat-stroked-button color="primary">Adjuntar archivo</button>
+      </div>
+      }
+    </div>
+
+    @if (vm(); as data) {
+    <div class="meta-info">
+      <p class="eyebrow">Datos del PR</p>
+      <div class="meta-grid">
+        <div>
+          <small>Creador uniqueName</small>
+          <div class="mono">{{ data.creatorUniqueName || '—' }}</div>
+        </div>
+        <div>
+          <small>Aprobadores</small>
+          <div class="mono">
+            @if (data.approvers.length) { @for (ap of data.approvers; track ap) {
+            <div>{{ ap.name }} ({{ ap.uniqueName || '—' }})</div>
+            } } @else { — }
+          </div>
+        </div>
+      </div>
+    </div>
+    }
+  </mat-card>
+
+  @if (hasError()) {
+  <mat-card class="alert">
+    {{ hasError() }}
+  </mat-card>
+  } @if (isLoading()) {
+  <div class="loading">
+    <mat-progress-spinner diameter="28" mode="indeterminate"></mat-progress-spinner>
+    <span>Cargando datos del PR...</span>
+  </div>
+  } @if (vm(); as data) {
+  <mat-card class="pr-card">
+    <div class="pr-header">
+      <div>
+        <p class="eyebrow">PR #{{ data.prDetails.pullRequestId }}</p>
+        <h2>{{ data.prDetails.title }}</h2>
+        <p class="subtitle">
+          {{ data.prDetails.createdBy?.displayName }} · Estado: {{ data.prDetails.status }}
+        </p>
+      </div>
+      <div class="chips">
+        <mat-chip class="chip">Origen: {{ data.prDetails.sourceRefName }}</mat-chip>
+        <mat-chip class="chip">Destino: {{ data.prDetails.targetRefName }}</mat-chip>
+      </div>
+    </div>
+    <div class="pill-row">
+      <mat-chip class="pill added">Agregados: {{ data.fileStats.added }}</mat-chip>
+      <mat-chip class="pill modified">Modificados: {{ data.fileStats.modified }}</mat-chip>
+      <mat-chip class="pill deleted">Eliminados: {{ data.fileStats.deleted }}</mat-chip>
+    </div>
+  </mat-card>
+  @if (data.fileRows.length > 0) {
+  <mat-card class="table-card">
+    <h3>Archivos y comentarios</h3>
+    <div class="table-wrapper">
+      <table mat-table [dataSource]="data.fileRows" class="mat-elevation-z1">
+        <ng-container matColumnDef="name" sticky>
+          <th mat-header-cell *matHeaderCellDef>Nombre</th>
+          <td mat-cell *matCellDef="let row">
+            <strong>{{ row.name }}</strong>
+          </td>
+        </ng-container>
+        <ng-container matColumnDef="path">
+          <th mat-header-cell *matHeaderCellDef>Ruta</th>
+          <td mat-cell class="mono" *matCellDef="let row">{{ row.path }}</td>
+        </ng-container>
+        <ng-container matColumnDef="comment">
+          <th mat-header-cell *matHeaderCellDef>Comentario</th>
+          <td mat-cell *matCellDef="let row">{{ row.comment || '—' }}</td>
+        </ng-container>
+        <ng-container matColumnDef="author">
+          <th mat-header-cell *matHeaderCellDef>Autor</th>
+          <td mat-cell *matCellDef="let row">{{ row.author || '—' }}</td>
+        </ng-container>
+        <ng-container matColumnDef="uniqueName">
+          <th mat-header-cell *matHeaderCellDef>uniqueName</th>
+          <td mat-cell class="mono" *matCellDef="let row">{{ row.uniqueName || '—' }}</td>
+        </ng-container>
+        <ng-container matColumnDef="status">
+          <th mat-header-cell *matHeaderCellDef>Estatus</th>
+          <td mat-cell *matCellDef="let row">{{ row.status || '—' }}</td>
+        </ng-container>
+        <ng-container matColumnDef="closingComment">
+          <th mat-header-cell *matHeaderCellDef>Comentario de cierre</th>
+          <td mat-cell *matCellDef="let row">{{ row.closingComment || '—' }}</td>
+        </ng-container>
+        <tr
+          mat-header-row
+          *matHeaderRowDef="
+            ['name', 'path', 'comment', 'author', 'uniqueName', 'status', 'closingComment'];
+            sticky: true
+          "
+        ></tr>
+        <tr
+          mat-row
+          *matRowDef="
+            let row;
+            columns: ['name', 'path', 'comment', 'author', 'uniqueName', 'status', 'closingComment']
+          "
+        ></tr>
+      </table>
+    </div>
+  </mat-card>
+  } }
+</div>
